@@ -141,44 +141,6 @@ Response: { "_id": "...", "title": "Groceries", "amount": 45.5, "type": "Expense
 
 ---
 
-## System Design (Interview Talking Points)
-
-### Architecture Overview
-
-This app follows a **client-server architecture** with a clear separation between the frontend and backend:
-
-- **Frontend (React)** — Handles the UI, form inputs, and user interactions. It communicates with the backend through HTTP requests using Axios. All state management is done with React's built-in `useState` and `useEffect` hooks, plus React Context for authentication state. No external state management library (like Redux) is needed for an app of this size.
-
-- **Backend (Express)** — Provides a RESTful API. It follows the **MVC pattern**: Models define the data structure (Mongoose schemas), Controllers hold the business logic, and Routes map URLs to controller functions. This separation keeps each file focused on one job.
-
-- **Database (MongoDB)** — Stores users and transactions as documents. Each transaction has a `user` field (foreign key) linking it back to the user who created it. This ensures data isolation — users only see their own transactions.
-
-### Authentication Flow
-
-1. User signs up → password is hashed with bcrypt → stored in MongoDB
-2. Server generates a JWT containing the user's ID → sends it back
-3. Frontend stores the JWT in `localStorage` and attaches it to every subsequent request via an Axios interceptor
-4. Backend middleware (`authMiddleware.js`) verifies the JWT on protected routes and attaches the user object to `req.user`
-
-### Data Flow (Adding a Transaction)
-
-1. User fills out the form → React state updates on each keystroke (controlled component)
-2. On submit, `TransactionForm` calls `API.post("/transactions", data)`
-3. Axios interceptor attaches the JWT token to the request header
-4. Express receives the request → `authMiddleware` verifies the token → `transactionController.addTransaction` runs
-5. Mongoose validates the data and saves it to MongoDB
-6. Backend responds with the new transaction
-7. `Dashboard` calls `fetchTransactions()` to refresh the list → React re-renders the updated UI
-
-### Key Design Decisions
-
-- **React Context over Redux**: For an app with just authentication state, Context API is simpler and avoids boilerplate. Redux would be overkill here.
-- **Axios interceptors**: Instead of manually adding the auth header in every API call, we set it up once. This follows the DRY principle.
-- **Component composition**: The Dashboard page doesn't render everything itself. It delegates to smaller components (`DashboardCards`, `TransactionForm`, `TransactionList`, `SpendingChart`), making each piece testable and reusable.
-- **Pre-save hooks in Mongoose**: Password hashing happens automatically in the model layer, not in the controller. This means you can never accidentally save a plain-text password, no matter where you create a user from.
-
----
-
 ## Tech Stack
 
 | Layer      | Technology        | Why                                    |
