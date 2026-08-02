@@ -1,10 +1,3 @@
-// ============================================================
-// Signup.jsx — Signup Page
-// ------------------------------------------------------------
-// Very similar to Login.jsx, but with an extra "name" field.
-// Calls signup() from AuthContext and redirects to dashboard.
-// ============================================================
-
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
@@ -14,6 +7,7 @@ const Signup = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { signup } = useAuth();
   const navigate = useNavigate();
 
@@ -21,23 +15,37 @@ const Signup = () => {
     e.preventDefault();
     setError("");
 
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName || !trimmedEmail || !password) {
+      setError("Please fill in all fields.");
+      return;
+    }
+
     if (password.length < 6) {
       setError("Password must be at least 6 characters.");
       return;
     }
 
     try {
-      await signup(name, email, password);
-      navigate("/"); // go to dashboard on success
+      setIsSubmitting(true);
+      await signup(trimmedName, trimmedEmail, password);
+      navigate("/");
     } catch (err) {
       setError(err.response?.data?.message || "Signup failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1>💰 Budget for Beginners</h1>
+        <div className="auth-brand">
+          <span className="auth-logo">💰</span>
+          <h1>Budget for Beginners</h1>
+        </div>
         <h2>Create Account</h2>
 
         {error && <p className="form-error">{error}</p>}
@@ -79,8 +87,12 @@ const Signup = () => {
             />
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full">
-            Sign Up
+          <button
+            type="submit"
+            className="btn btn-primary btn-full"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Creating account..." : "Sign Up"}
           </button>
         </form>
 
@@ -93,3 +105,4 @@ const Signup = () => {
 };
 
 export default Signup;
+

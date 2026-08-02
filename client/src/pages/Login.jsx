@@ -1,11 +1,3 @@
-// ============================================================
-// Login.jsx — Login Page
-// ------------------------------------------------------------
-// A simple form with email and password fields. On submit,
-// it calls the login() function from AuthContext. If login
-// succeeds, it redirects to the dashboard.
-// ============================================================
-
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
@@ -14,6 +6,7 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -21,18 +14,30 @@ const Login = () => {
     e.preventDefault();
     setError("");
 
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setError("Please fill in all fields.");
+      return;
+    }
+
     try {
-      await login(email, password);
-      navigate("/"); // go to dashboard on success
+      setIsSubmitting(true);
+      await login(trimmedEmail, password);
+      navigate("/");
     } catch (err) {
       setError(err.response?.data?.message || "Login failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1>💰 Budget for Beginners</h1>
+        <div className="auth-brand">
+          <span className="auth-logo">💰</span>
+          <h1>Budget for Beginners</h1>
+        </div>
         <h2>Log In</h2>
 
         {error && <p className="form-error">{error}</p>}
@@ -62,8 +67,12 @@ const Login = () => {
             />
           </div>
 
-          <button type="submit" className="btn btn-primary btn-full">
-            Log In
+          <button
+            type="submit"
+            className="btn btn-primary btn-full"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Logging in..." : "Log In"}
           </button>
         </form>
 
@@ -76,3 +85,4 @@ const Login = () => {
 };
 
 export default Login;
+

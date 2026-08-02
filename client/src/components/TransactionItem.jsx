@@ -1,43 +1,37 @@
-// ============================================================
-// TransactionItem.jsx — A Single Transaction Row
-// ------------------------------------------------------------
-// This component renders ONE transaction. It's used inside
-// TransactionList, which maps over an array and renders one
-// TransactionItem for each entry.
-//
-// Interview tip: Keeping this as its own component makes the
-// code reusable and testable. If you wanted to change how a
-// single transaction looks, you only edit this one file.
-// ============================================================
-
 const TransactionItem = ({ transaction, onDelete }) => {
-  // Decide the color based on whether it's income or expense
   const isIncome = transaction.type === "Income";
 
-  // Format the date to a readable string like "May 13, 2026"
   const formattedDate = new Date(transaction.date).toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 
+  const formattedAmount = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(transaction.amount);
+
   return (
     <div className={`transaction-item ${isIncome ? "income" : "expense"}`}>
       <div className="transaction-info">
         <span className="transaction-title">{transaction.title}</span>
         <span className="transaction-meta">
-          {transaction.category} • {formattedDate}
+          <span className="category-badge">{transaction.category}</span>
+          <span className="bullet-separator">•</span>
+          <span>{formattedDate}</span>
         </span>
       </div>
 
       <div className="transaction-right">
         <span className={`transaction-amount ${isIncome ? "text-green" : "text-red"}`}>
-          {isIncome ? "+" : "-"}${transaction.amount.toFixed(2)}
+          {isIncome ? "+" : "-"}{formattedAmount}
         </span>
         <button
           className="btn btn-delete"
           onClick={() => onDelete(transaction._id)}
           title="Delete transaction"
+          aria-label={`Delete transaction ${transaction.title}`}
         >
           ✕
         </button>
@@ -47,3 +41,4 @@ const TransactionItem = ({ transaction, onDelete }) => {
 };
 
 export default TransactionItem;
+

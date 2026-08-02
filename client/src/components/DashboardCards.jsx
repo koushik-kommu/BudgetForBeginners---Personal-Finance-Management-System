@@ -1,35 +1,40 @@
-// ============================================================
-// DashboardCards.jsx — Summary Cards
-// ------------------------------------------------------------
-// Three simple cards showing Total Income, Total Expenses,
-// and the Current Balance. These numbers are calculated in
-// the Dashboard page and passed down as props.
-//
-// Interview tip: This is a good example of a "presentational"
-// component — it doesn't fetch data or manage state. It just
-// receives props and renders them. This makes it easy to test
-// and reuse.
-// ============================================================
-
 const DashboardCards = ({ income, expenses, balance }) => {
+  const formatCurrency = (val) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+    }).format(Math.abs(val));
+
   return (
     <div className="dashboard-cards">
       <div className="card card-income">
-        <h3>Income</h3>
-        <p className="card-amount">+${income.toFixed(2)}</p>
+        <div className="card-header">
+          <h3>Total Income</h3>
+          <span className="card-icon">📈</span>
+        </div>
+        <p className="card-amount">+{formatCurrency(income)}</p>
       </div>
 
       <div className="card card-expense">
-        <h3>Expenses</h3>
-        <p className="card-amount">-${expenses.toFixed(2)}</p>
+        <div className="card-header">
+          <h3>Total Expenses</h3>
+          <span className="card-icon">📉</span>
+        </div>
+        <p className="card-amount">-{formatCurrency(expenses)}</p>
       </div>
 
       <div className="card card-balance">
-        <h3>Balance</h3>
-        <p className="card-amount">${balance.toFixed(2)}</p>
+        <div className="card-header">
+          <h3>Net Balance</h3>
+          <span className="card-icon">💳</span>
+        </div>
+        <p className={`card-amount ${balance < 0 ? "negative" : ""}`}>
+          {balance < 0 ? "-" : ""}{formatCurrency(balance)}
+        </p>
       </div>
     </div>
   );
 };
 
 export default DashboardCards;
+

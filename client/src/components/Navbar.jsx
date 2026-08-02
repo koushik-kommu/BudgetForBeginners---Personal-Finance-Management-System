@@ -1,10 +1,3 @@
-// ============================================================
-// Navbar.jsx — Top Navigation Bar
-// ------------------------------------------------------------
-// Shows the app name on the left and a greeting + logout
-// button on the right. Simple and functional.
-// ============================================================
-
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -17,20 +10,33 @@ const Navbar = () => {
     navigate("/login");
   };
 
-  return (
-    <nav className="navbar">
-      <h1 className="navbar-brand">💰 Budget for Beginners</h1>
+  const getInitial = (name) => {
+    return name ? name.charAt(0).toUpperCase() : "U";
+  };
 
-      {user && (
-        <div className="navbar-right">
-          <span className="navbar-greeting">Hi, {user.name}</span>
-          <button className="btn btn-logout" onClick={handleLogout}>
-            Log out
-          </button>
+  return (
+    <header className="navbar-header">
+      <nav className="navbar container">
+        <div className="navbar-brand">
+          <span className="brand-icon">💰</span>
+          <span className="brand-title">Budget for Beginners</span>
         </div>
-      )}
-    </nav>
+
+        {user && (
+          <div className="navbar-right">
+            <div className="user-profile">
+              <span className="avatar-badge">{getInitial(user.name)}</span>
+              <span className="navbar-greeting">Hi, {user.name}</span>
+            </div>
+            <button className="btn btn-logout" onClick={handleLogout} aria-label="Log out">
+              Log out
+            </button>
+          </div>
+        )}
+      </nav>
+    </header>
   );
 };
 
 export default Navbar;
+

@@ -1,85 +1,81 @@
-// ============================================================
-// transactionController.js — CRUD for Transactions
-// ------------------------------------------------------------
-// Handles creating, reading, and deleting transactions.
-// Every function here uses req.user (set by authMiddleware)
-// to make sure users can only touch their own data.
-// ============================================================
-
+const mongoose = require("mongoose");
 const Transaction = require("../models/Transaction");
+const { isValidAmount, sanitizeInput } = require("../utils/validators");
 
-// ============================================================
 // GET /api/transactions — Get all transactions for this user
-// ============================================================
-const getTransactions = async (req, res) => {
+const getTransactions = async (req, res, next) => {
   try {
-    // Find all transactions that belong to the logged-in user.
-    // .sort({ date: -1 }) puts the newest transactions first.
     const transactions = await Transaction.find({ user: req.user._id }).sort({
       date: -1,
     });
 
-    res.json(transactions);
+    return res.json(transactions);
   } catch (error) {
-    console.error("Get transactions error:", error.message);
-    res.status(500).json({ message: "Server error fetching transactions" });
+    next(error);
   }
 };
 
-// ============================================================
 // POST /api/transactions — Add a new transaction
-// ============================================================
-const addTransaction = async (req, res) => {
+const addTransaction = async (req, res, next) => {
   try {
-    const { title, amount, type, category, date } = req.body;
+    const title = sanitizeInput(req.body.title);
+    const category = sanitizeInput(req.body.category);
+    const { amount, type, date } = req.body;
 
-    // Basic validation
-    if (!title || !amount || !type || !category) {
-      return res.status(400).json({ message: "Please fill in all fields" });
+    if (!title || amount === undefined || !type || !category) {
+      return res.status(400).json({ message: "Please fill in all required fields" });
     }
 
-    // Create the transaction and link it to the current user
+    if (!isValidAmount(amount)) {
+      return res.status(400).json({ message: "Amount must be a positive number" });
+    }
+
+    if (!["Income", "Expense"].includes(type)) {
+      return res.status(400).json({ message: "Type must be either Income or Expense" });
+    }
+
     const transaction = await Transaction.create({
       user: req.user._id,
       title,
-      amount,
+      amount: Number(amount),
       type,
       category,
-      date: date || Date.now(), // use provided date, or default to today
+      date: date ? new Date(date) : Date.now(),
     });
 
-    res.status(201).json(transaction);
+    return res.status(201).json(transaction);
   } catch (error) {
-    console.error("Add transaction error:", error.message);
-    res.status(500).json({ message: "Server error adding transaction" });
+    next(error);
   }
 };
 
-// ============================================================
 // DELETE /api/transactions/:id — Delete a transaction
-// ============================================================
-const deleteTransaction = async (req, res) => {
+const deleteTransaction = async (req, res, next) => {
   try {
-    // Find the transaction by its ID
-    const transaction = await Transaction.findById(req.params.id);
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid transaction ID format" });
+    }
+
+    const transaction = await Transaction.findById(id);
 
     if (!transaction) {
       return res.status(404).json({ message: "Transaction not found" });
     }
 
-    // IMPORTANT: Make sure the transaction belongs to the logged-in user.
-    // Without this check, any logged-in user could delete anyone's data!
+    // Ensure transaction belongs to the logged-in user
     if (transaction.user.toString() !== req.user._id.toString()) {
-      return res.status(401).json({ message: "Not authorized" });
+      return res.status(403).json({ message: "Not authorized to delete this transaction" });
     }
 
-    await Transaction.findByIdAndDelete(req.params.id);
+    await Transaction.findByIdAndDelete(id);
 
-    res.json({ message: "Transaction removed" });
+    return res.json({ message: "Transaction removed successfully" });
   } catch (error) {
-    console.error("Delete transaction error:", error.message);
-    res.status(500).json({ message: "Server error deleting transaction" });
+    next(error);
   }
 };
 
 module.exports = { getTransactions, addTransaction, deleteTransaction };
+
